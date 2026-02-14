@@ -175,7 +175,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-2xl">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-foreground tracking-tight">Vigeo</h1>
-          <p className="text-muted-foreground mt-1">Dual Capital Allocation Platform</p>
+          <p className="text-muted-foreground mt-1">Confidence in Every Dollar and Decision</p>
         </div>
 
         <div className="flex items-center justify-center gap-2 mb-8">

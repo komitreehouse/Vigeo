@@ -1,4 +1,4 @@
-# Vigeo - Dual Capital Allocation Platform
+# Vigeo - Confidence in Every Dollar and Decision
 
 ## Overview
 Vigeo is a financial and career capital allocation platform designed for early-career women. It combines financial capital optimization with career capital investment planning to help users decide where to invest their money and their time (skills). This is for educational purposes only - no personalized financial advice.
