@@ -285,4 +285,183 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  .gradient-border {
+    position: relative;
+    z-index: 0;
+  }
+
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      hsl(137 22% 48% / 0.35),
+      hsl(38 55% 55% / 0.25),
+      hsl(20 45% 48% / 0.2),
+      hsl(137 18% 39% / 0.3)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .gradient-border-glow {
+    position: relative;
+    z-index: 0;
+  }
+
+  .gradient-border-glow::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      135deg,
+      hsl(137 22% 48% / 0.4),
+      hsl(38 55% 55% / 0.3),
+      hsl(20 45% 48% / 0.25),
+      hsl(137 18% 39% / 0.35)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    z-index: -1;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .gradient-border-glow::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      hsl(137 22% 48% / 0.08),
+      hsl(38 55% 55% / 0.06),
+      hsl(20 45% 48% / 0.05),
+      hsl(137 18% 39% / 0.07)
+    );
+    filter: blur(6px);
+    z-index: -2;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .gradient-border-btn {
+    position: relative;
+    z-index: 0;
+  }
+
+  .gradient-border-btn::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      135deg,
+      hsl(137 22% 48% / 0.5),
+      hsl(38 55% 55% / 0.35),
+      hsl(20 45% 48% / 0.3),
+      hsl(137 18% 39% / 0.45)
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+  }
+
+  .gradient-border-btn:hover::before {
+    opacity: 1;
+  }
+
+  .gradient-border-btn::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      hsl(137 22% 48% / 0.06),
+      hsl(38 55% 55% / 0.04),
+      hsl(20 45% 48% / 0.03),
+      hsl(137 18% 39% / 0.05)
+    );
+    filter: blur(4px);
+    z-index: -2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .gradient-border-btn:hover::after {
+    opacity: 1;
+  }
+}
+
+.dark .gradient-border::before {
+  background: linear-gradient(
+    135deg,
+    hsl(137 28% 55% / 0.3),
+    hsl(38 55% 60% / 0.2),
+    hsl(20 50% 58% / 0.15),
+    hsl(137 22% 48% / 0.25)
+  );
+}
+
+.dark .gradient-border-glow::before {
+  background: linear-gradient(
+    135deg,
+    hsl(137 28% 55% / 0.35),
+    hsl(38 55% 60% / 0.25),
+    hsl(20 50% 58% / 0.2),
+    hsl(137 22% 48% / 0.3)
+  );
+}
+
+.dark .gradient-border-glow::after {
+  background: linear-gradient(
+    135deg,
+    hsl(137 28% 55% / 0.06),
+    hsl(38 55% 60% / 0.04),
+    hsl(20 50% 58% / 0.03),
+    hsl(137 22% 48% / 0.05)
+  );
+}
+
+.dark .gradient-border-btn::before {
+  background: linear-gradient(
+    135deg,
+    hsl(137 28% 55% / 0.45),
+    hsl(38 55% 60% / 0.3),
+    hsl(20 50% 58% / 0.25),
+    hsl(137 22% 48% / 0.4)
+  );
 }

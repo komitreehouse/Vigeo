@@ -669,6 +669,7 @@ export default function OnboardingPage() {
                   type="submit"
                   disabled={mutation.isPending}
                   data-testid="button-submit"
+                  className="gradient-border-btn"
                 >
                   {mutation.isPending ? "Generating your plan..." : "Generate My Plan"}
                   <Sparkles className="w-4 h-4 ml-2" />

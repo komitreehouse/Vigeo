@@ -28,7 +28,7 @@ export default function CareerRoadmap({ data, user }: Props) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
+        <Card className="gradient-border-glow">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-md bg-chart-5/10">
@@ -45,7 +45,7 @@ export default function CareerRoadmap({ data, user }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="gradient-border-glow">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-md bg-primary/10">
@@ -60,7 +60,7 @@ export default function CareerRoadmap({ data, user }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="gradient-border-glow">
           <CardContent className="pt-5 pb-4">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-md bg-chart-2/10">
@@ -78,7 +78,7 @@ export default function CareerRoadmap({ data, user }: Props) {
       </div>
 
       {data.missingSkills.length > 0 && (
-        <Card>
+        <Card className="gradient-border">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Lightbulb className="w-4 h-4" />
@@ -105,7 +105,7 @@ export default function CareerRoadmap({ data, user }: Props) {
           {roadmap.map((phase, i) => {
             const colors = phaseColors[i % phaseColors.length];
             return (
-              <Card key={phase.phase}>
+              <Card key={phase.phase} className="gradient-border">
                 <CardContent className="pt-5 pb-4">
                   <div className="flex items-start gap-4">
                     <div className={`flex-shrink-0 w-10 h-10 rounded-md ${colors.bg} flex items-center justify-center`}>

@@ -269,7 +269,7 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="section-kpi-cards">
-          <Card>
+          <Card className="gradient-border-glow">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-start gap-3">
                 <div className={`p-2 rounded-lg ${isEmergencyOk ? "bg-chart-5/10" : "bg-destructive/10"}`}>
@@ -290,7 +290,7 @@ export default function HomePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="gradient-border-glow">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-start gap-3">
                 <div className={`p-2 rounded-lg ${isDebtHigh ? "bg-destructive/10" : "bg-chart-5/10"}`}>
@@ -309,7 +309,7 @@ export default function HomePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="gradient-border-glow">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-start gap-3">
                 <div className="p-2 rounded-lg bg-primary/10">
@@ -325,7 +325,7 @@ export default function HomePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="gradient-border-glow">
             <CardContent className="pt-5 pb-4">
               <div className="flex items-start gap-3">
                 <div className="p-2 rounded-lg bg-chart-2/10">
@@ -346,7 +346,7 @@ export default function HomePage() {
             <div className="flex flex-wrap gap-3">
               <Button
                 onClick={() => navigate(`/dashboard/${params.userId}?tab=financial`)}
-                className="gap-2"
+                className="gap-2 gradient-border-btn"
                 data-testid="button-nav-financial"
               >
                 <DollarSign className="w-4 h-4" />
@@ -355,7 +355,7 @@ export default function HomePage() {
               <Button
                 variant="secondary"
                 onClick={() => navigate(`/dashboard/${params.userId}?tab=career`)}
-                className="gap-2"
+                className="gap-2 gradient-border-btn"
                 data-testid="button-nav-career"
               >
                 <Briefcase className="w-4 h-4" />
@@ -364,7 +364,7 @@ export default function HomePage() {
               <Button
                 variant="secondary"
                 onClick={() => navigate(`/dashboard/${params.userId}?tab=chat`)}
-                className="gap-2"
+                className="gap-2 gradient-border-btn"
                 data-testid="button-nav-coach"
               >
                 <MessageCircle className="w-4 h-4" />
@@ -372,7 +372,7 @@ export default function HomePage() {
               </Button>
             </div>
 
-            <Card>
+            <Card className="gradient-border">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <BookOpen className="w-4 h-4" />
@@ -445,7 +445,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-1">
-            <Card className="sticky top-24 flex flex-col" style={{ height: "calc(100vh - 160px)", minHeight: "400px" }}>
+            <Card className="sticky top-24 flex flex-col gradient-border-glow" style={{ height: "calc(100vh - 160px)", minHeight: "400px" }}>
               <CardHeader className="pb-2 flex-shrink-0">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Bot className="w-4 h-4" />
