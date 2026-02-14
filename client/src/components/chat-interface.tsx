@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { MessageCircle, Send, Loader2, Bot, User } from "lucide-react";
 
@@ -22,19 +21,30 @@ const suggestedTopics = [
 
 interface Props {
   userName: string;
+  initialMessage?: string;
+  onMessageConsumed?: () => void;
 }
 
-export default function ChatInterface({ userName }: Props) {
+export default function ChatInterface({ userName, initialMessage, onMessageConsumed }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const initialMessageSent = useRef(false);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  useEffect(() => {
+    if (initialMessage && !initialMessageSent.current && !isLoading) {
+      initialMessageSent.current = true;
+      sendMessage(initialMessage);
+      onMessageConsumed?.();
+    }
+  }, [initialMessage]);
 
   const sendMessage = async (content: string) => {
     if (!content.trim() || isLoading) return;
@@ -129,7 +139,7 @@ export default function ChatInterface({ userName }: Props) {
           >
             {messages.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full space-y-6 py-8">
-                <div className="p-3 rounded-md bg-primary/10">
+                <div className="p-3 rounded-lg bg-primary/10">
                   <Bot className="w-8 h-8 text-primary" />
                 </div>
                 <div className="text-center space-y-2">
@@ -163,12 +173,12 @@ export default function ChatInterface({ userName }: Props) {
                   className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   {msg.role === "assistant" && (
-                    <div className="flex-shrink-0 w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center mt-0.5">
+                    <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center mt-0.5">
                       <Bot className="w-4 h-4 text-primary" />
                     </div>
                   )}
                   <div
-                    className={`max-w-[80%] rounded-md px-3 py-2 text-sm leading-relaxed ${
+                    className={`max-w-[80%] rounded-lg px-3 py-2 text-sm leading-relaxed ${
                       msg.role === "user"
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted text-foreground"
@@ -183,7 +193,7 @@ export default function ChatInterface({ userName }: Props) {
                     )}
                   </div>
                   {msg.role === "user" && (
-                    <div className="flex-shrink-0 w-7 h-7 rounded-md bg-muted flex items-center justify-center mt-0.5">
+                    <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-muted flex items-center justify-center mt-0.5">
                       <User className="w-4 h-4 text-muted-foreground" />
                     </div>
                   )}
@@ -192,10 +202,10 @@ export default function ChatInterface({ userName }: Props) {
             )}
             {isLoading && messages[messages.length - 1]?.role === "user" && (
               <div className="flex gap-3">
-                <div className="flex-shrink-0 w-7 h-7 rounded-md bg-primary/10 flex items-center justify-center mt-0.5">
+                <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center mt-0.5">
                   <Bot className="w-4 h-4 text-primary" />
                 </div>
-                <div className="bg-muted rounded-md px-3 py-2 text-sm">
+                <div className="bg-muted rounded-lg px-3 py-2 text-sm">
                   <span className="flex items-center gap-2">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     Thinking...

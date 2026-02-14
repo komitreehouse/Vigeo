@@ -5,6 +5,7 @@ import { onboardingSchema } from "@shared/schema";
 import { runFinancialEngine } from "./engines/financialEngine";
 import { runCareerEngine } from "./engines/careerEngine";
 import OpenAI from "openai";
+import { z } from "zod";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -104,6 +105,172 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Dashboard error:", error);
       res.status(500).json({ error: "Failed to load dashboard" });
+    }
+  });
+
+  app.get("/api/profile/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) return res.status(400).json({ error: "Invalid user ID" });
+
+      const user = await storage.getUser(userId);
+      if (!user) return res.status(404).json({ error: "User not found" });
+
+      const userPlans = await storage.getPlansByUser(userId);
+
+      res.json({ user, plans: userPlans });
+    } catch (error) {
+      console.error("Profile error:", error);
+      res.status(500).json({ error: "Failed to load profile" });
+    }
+  });
+
+  app.patch("/api/profile/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) return res.status(400).json({ error: "Invalid user ID" });
+
+      const updateSchema = z.object({
+        name: z.string().min(1).optional(),
+        income: z.number().min(0).optional(),
+        expenses: z.number().min(0).optional(),
+        savings: z.number().min(0).optional(),
+        debt: z.number().min(0).optional(),
+        debtInterestRate: z.number().min(0).max(100).optional(),
+        riskTolerance: z.number().min(1).max(10).optional(),
+        financialGoals: z.string().optional(),
+        salary: z.number().min(0).optional(),
+        industry: z.string().optional(),
+        skills: z.array(z.string()).optional(),
+        careerGoal: z.string().optional(),
+        hoursForUpskilling: z.number().min(1).max(40).optional(),
+      });
+
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+      const updated = await storage.updateUser(userId, parsed.data);
+      if (!updated) return res.status(404).json({ error: "User not found" });
+
+      res.json({ user: updated });
+    } catch (error) {
+      console.error("Profile update error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.post("/api/plans/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) return res.status(400).json({ error: "Invalid user ID" });
+
+      const planSchema = z.object({
+        label: z.string().min(1, "Plan label is required"),
+        income: z.number().min(0),
+        expenses: z.number().min(0),
+        savings: z.number().min(0),
+        debt: z.number().min(0),
+        debtInterestRate: z.number().min(0).max(100).default(0),
+        riskTolerance: z.number().min(1).max(10),
+        financialGoals: z.string(),
+        salary: z.number().min(0),
+        industry: z.string(),
+        skills: z.array(z.string()),
+        careerGoal: z.string(),
+        hoursForUpskilling: z.number().min(1).max(40),
+      });
+
+      const parsed = planSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+
+      const plan = await storage.createPlan({
+        userId,
+        ...parsed.data,
+      });
+
+      const financialOutput = runFinancialEngine({
+        income: parsed.data.income,
+        expenses: parsed.data.expenses,
+        savings: parsed.data.savings,
+        debt: parsed.data.debt,
+        debtInterestRate: parsed.data.debtInterestRate,
+        riskTolerance: parsed.data.riskTolerance,
+      });
+
+      const careerOutput = runCareerEngine({
+        salary: parsed.data.salary,
+        industry: parsed.data.industry,
+        skills: parsed.data.skills,
+        careerGoal: parsed.data.careerGoal,
+        hoursForUpskilling: parsed.data.hoursForUpskilling,
+      });
+
+      const financial = await storage.createFinancialResult({
+        userId,
+        planId: plan.id,
+        emergencyFundStatus: financialOutput.emergencyFundStatus,
+        debtPriority: financialOutput.debtPriority,
+        projectedNetWorth: financialOutput.projectedNetWorth,
+        modelAllocation: financialOutput.modelAllocation,
+      });
+
+      const career = await storage.createCareerResult({
+        userId,
+        planId: plan.id,
+        roadmap: careerOutput.roadmap,
+        projectedSalaryIncrease: careerOutput.projectedSalaryIncrease,
+        timelineSummary: careerOutput.timelineSummary,
+        missingSkills: careerOutput.missingSkills,
+      });
+
+      res.json({ plan, financial, career });
+    } catch (error) {
+      console.error("Plan creation error:", error);
+      res.status(500).json({ error: "Failed to create plan" });
+    }
+  });
+
+  app.get("/api/plans/:userId", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) return res.status(400).json({ error: "Invalid user ID" });
+
+      const userPlans = await storage.getPlansByUser(userId);
+      res.json(userPlans);
+    } catch (error) {
+      console.error("Plans fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch plans" });
+    }
+  });
+
+  app.get("/api/plan/:planId", async (req, res) => {
+    try {
+      const planId = parseInt(req.params.planId);
+      if (isNaN(planId)) return res.status(400).json({ error: "Invalid plan ID" });
+
+      const plan = await storage.getPlan(planId);
+      if (!plan) return res.status(404).json({ error: "Plan not found" });
+
+      const financial = await storage.getFinancialResultByPlan(planId);
+      const career = await storage.getCareerResultByPlan(planId);
+
+      res.json({ plan, financial, career });
+    } catch (error) {
+      console.error("Plan detail error:", error);
+      res.status(500).json({ error: "Failed to load plan" });
+    }
+  });
+
+  app.delete("/api/plan/:planId", async (req, res) => {
+    try {
+      const planId = parseInt(req.params.planId);
+      if (isNaN(planId)) return res.status(400).json({ error: "Invalid plan ID" });
+
+      await storage.deletePlan(planId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Plan delete error:", error);
+      res.status(500).json({ error: "Failed to delete plan" });
     }
   });
 

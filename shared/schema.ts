@@ -21,9 +21,29 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });
 
+export const plans = pgTable("plans", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  label: text("label").notNull(),
+  income: real("income").notNull(),
+  expenses: real("expenses").notNull(),
+  savings: real("savings").notNull(),
+  debt: real("debt").notNull(),
+  debtInterestRate: real("debt_interest_rate").notNull().default(0),
+  riskTolerance: integer("risk_tolerance").notNull(),
+  financialGoals: text("financial_goals").notNull(),
+  salary: real("salary").notNull(),
+  industry: text("industry").notNull(),
+  skills: text("skills").array().notNull(),
+  careerGoal: text("career_goal").notNull(),
+  hoursForUpskilling: integer("hours_for_upskilling").notNull(),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
 export const financialResults = pgTable("financial_results", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
+  planId: integer("plan_id").references(() => plans.id),
   emergencyFundStatus: text("emergency_fund_status").notNull(),
   debtPriority: text("debt_priority").notNull(),
   projectedNetWorth: jsonb("projected_net_worth").notNull(),
@@ -34,6 +54,7 @@ export const financialResults = pgTable("financial_results", {
 export const careerResults = pgTable("career_results", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
+  planId: integer("plan_id").references(() => plans.id),
   roadmap: jsonb("roadmap").notNull(),
   projectedSalaryIncrease: real("projected_salary_increase").notNull(),
   timelineSummary: text("timeline_summary").notNull(),
@@ -44,6 +65,11 @@ export const careerResults = pgTable("career_results", {
 export { conversations, messages } from "./models/chat";
 
 export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPlanSchema = createInsertSchema(plans).omit({
   id: true,
   createdAt: true,
 });
@@ -60,6 +86,8 @@ export const insertCareerResultSchema = createInsertSchema(careerResults).omit({
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Plan = typeof plans.$inferSelect;
+export type InsertPlan = z.infer<typeof insertPlanSchema>;
 export type FinancialResult = typeof financialResults.$inferSelect;
 export type InsertFinancialResult = z.infer<typeof insertFinancialResultSchema>;
 export type CareerResult = typeof careerResults.$inferSelect;

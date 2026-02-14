@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -7,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import FinancialSummary from "@/components/financial-summary";
 import CareerRoadmap from "@/components/career-roadmap";
 import ChatInterface from "@/components/chat-interface";
-import { DollarSign, Briefcase, MessageCircle, ArrowLeft } from "lucide-react";
+import { DollarSign, Briefcase, MessageCircle, UserCircle } from "lucide-react";
 import type { User, FinancialResult, CareerResult } from "@shared/schema";
 
 interface DashboardData {
@@ -19,10 +20,17 @@ interface DashboardData {
 export default function DashboardPage() {
   const params = useParams<{ userId: string }>();
   const [, navigate] = useLocation();
+  const [activeTab, setActiveTab] = useState("financial");
+  const [chatInitialMessage, setChatInitialMessage] = useState<string | undefined>();
 
   const { data, isLoading, error } = useQuery<DashboardData>({
     queryKey: ["/api/dashboard", params.userId],
   });
+
+  const handleAskCoach = (topic: string) => {
+    setChatInitialMessage(`I'd like to learn more about "${topic}" and how it relates to my risk tolerance and financial situation. Can you explain this concept in simple terms?`);
+    setActiveTab("chat");
+  };
 
   if (isLoading) {
     return (
@@ -48,7 +56,6 @@ export default function DashboardPage() {
           <h2 className="text-xl font-semibold text-foreground">Could not load your dashboard</h2>
           <p className="text-muted-foreground">Please try completing the onboarding again.</p>
           <Button onClick={() => navigate("/")} data-testid="button-go-onboarding">
-            <ArrowLeft className="w-4 h-4 mr-2" />
             Start Over
           </Button>
         </div>
@@ -62,30 +69,31 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              Vigeo
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Welcome back, {user.name}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">Educational Only</Badge>
+          <div className="flex items-center gap-3">
             <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate("/")}
-              data-testid="button-new-plan"
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(`/profile/${params.userId}`)}
+              data-testid="button-profile"
+              className="rounded-full"
             >
-              New Plan
+              <UserCircle className="w-6 h-6" />
             </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                Vigeo
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Welcome back, {user.name}
+              </p>
+            </div>
           </div>
+          <Badge variant="secondary">Educational Only</Badge>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-6">
-        <Tabs defaultValue="financial" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="grid w-full grid-cols-3 max-w-lg">
             <TabsTrigger value="financial" data-testid="tab-financial" className="gap-2">
               <DollarSign className="w-4 h-4" />
@@ -102,7 +110,7 @@ export default function DashboardPage() {
           </TabsList>
 
           <TabsContent value="financial">
-            <FinancialSummary data={financial} user={user} />
+            <FinancialSummary data={financial} user={user} onAskCoach={handleAskCoach} />
           </TabsContent>
 
           <TabsContent value="career">
@@ -110,7 +118,7 @@ export default function DashboardPage() {
           </TabsContent>
 
           <TabsContent value="chat">
-            <ChatInterface userName={user.name} />
+            <ChatInterface userName={user.name} initialMessage={chatInitialMessage} onMessageConsumed={() => setChatInitialMessage(undefined)} />
           </TabsContent>
         </Tabs>
       </main>
