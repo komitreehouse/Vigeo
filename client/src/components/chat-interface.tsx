@@ -151,13 +151,12 @@ export default function ChatInterface({ userName, initialMessage, onMessageConsu
                     investment basics. Ask me anything!
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-2xl">
                   {suggestedTopics.map((topic) => (
                     <Button
                       key={topic}
                       variant="secondary"
-                      size="sm"
-                      className="text-left h-auto py-2 px-3 justify-start text-xs"
+                      className="text-left h-auto min-h-[44px] py-2.5 px-4 justify-start text-xs whitespace-normal leading-relaxed"
                       onClick={() => sendMessage(topic)}
                       data-testid={`button-topic-${topic.slice(0, 20)}`}
                     >

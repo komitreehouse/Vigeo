@@ -27,6 +27,12 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowRight, ArrowLeft, DollarSign, Briefcase, Sparkles, X } from "lucide-react";
 
@@ -42,6 +48,21 @@ const riskDescriptions: Record<number, string> = {
   9: "Very aggressive - Heavy into high-growth stocks, emerging markets, and some crypto exposure.",
   10: "Maximum risk - All-in on growth. Open to crypto, startups, and speculative assets.",
 };
+
+const confidenceLabels: Record<number, string> = {
+  1: "Not confident at all",
+  2: "Somewhat confident",
+  3: "Confident",
+  4: "Very confident",
+};
+
+const learningTopicOptions = [
+  { value: "investing_basics", label: "Investing basics", tooltip: "Learn about stocks, ETFs, index funds, and how the stock market works" },
+  { value: "trading_markets", label: "Trading & markets", tooltip: "Understand stock trading, options strategies, and cryptocurrency markets" },
+  { value: "crypto", label: "Crypto fundamentals", tooltip: "Explore blockchain technology, Bitcoin, Ethereum, and decentralized finance" },
+  { value: "budgeting", label: "Budgeting & personal finance", tooltip: "Master budgeting methods, saving strategies, and managing your money day-to-day" },
+  { value: "retirement", label: "Retirement planning", tooltip: "Learn about 401(k), IRA, Roth accounts, and building long-term wealth" },
+];
 
 const industries = [
   "Technology",
@@ -77,6 +98,9 @@ export default function OnboardingPage() {
       debt: 0,
       debtInterestRate: 0,
       riskTolerance: 5,
+      financialConfidence: 1,
+      learningTopics: [],
+      learningTopicsOther: "",
       financialGoals: "",
       salary: 0,
       industry: "",
@@ -120,6 +144,15 @@ export default function OnboardingPage() {
     form.setValue("skills", current.filter((_, i) => i !== index));
   };
 
+  const toggleTopic = (topic: string) => {
+    const current = form.getValues("learningTopics");
+    if (current.includes(topic)) {
+      form.setValue("learningTopics", current.filter((t) => t !== topic));
+    } else {
+      form.setValue("learningTopics", [...current, topic]);
+    }
+  };
+
   const steps = [
     { title: "Welcome", icon: Sparkles },
     { title: "Financial Info", icon: DollarSign },
@@ -132,7 +165,7 @@ export default function OnboardingPage() {
     }
     if (step === 1) {
       const v = form.getValues();
-      return v.income > 0 && v.expenses > 0 && v.financialGoals.trim().length > 0;
+      return v.financialGoals.trim().length > 0;
     }
     return true;
   };
@@ -214,7 +247,7 @@ export default function OnboardingPage() {
                         name="income"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Monthly Income ($)</FormLabel>
+                            <FormLabel>Monthly Income ($) <span className="text-muted-foreground font-normal text-xs">optional</span></FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -236,7 +269,7 @@ export default function OnboardingPage() {
                         name="expenses"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Monthly Expenses ($)</FormLabel>
+                            <FormLabel>Monthly Expenses ($) <span className="text-muted-foreground font-normal text-xs">optional</span></FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -258,7 +291,7 @@ export default function OnboardingPage() {
                         name="savings"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Current Savings ($)</FormLabel>
+                            <FormLabel>Current Savings ($) <span className="text-muted-foreground font-normal text-xs">optional</span></FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -280,7 +313,7 @@ export default function OnboardingPage() {
                         name="debt"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Total Debt ($)</FormLabel>
+                            <FormLabel>Total Debt ($) <span className="text-muted-foreground font-normal text-xs">optional</span></FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -305,7 +338,7 @@ export default function OnboardingPage() {
                         name="debtInterestRate"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Debt Interest Rate (%)</FormLabel>
+                            <FormLabel>Debt Interest Rate (%) <span className="text-muted-foreground font-normal text-xs">optional</span></FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -351,6 +384,92 @@ export default function OnboardingPage() {
 
                     <FormField
                       control={form.control}
+                      name="financialConfidence"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            How confident are you in managing your personal finances?
+                          </FormLabel>
+                          <FormControl>
+                            <div className="space-y-2">
+                              <Slider
+                                min={1}
+                                max={4}
+                                step={1}
+                                value={[field.value]}
+                                onValueChange={(v) => field.onChange(v[0])}
+                                data-testid="slider-financial-confidence"
+                              />
+                              <div className="flex justify-between text-xs text-muted-foreground px-0.5">
+                                <span>Not confident</span>
+                                <span>Very confident</span>
+                              </div>
+                              <p className="text-sm font-medium text-center text-primary" data-testid="text-confidence-label">
+                                {confidenceLabels[field.value]}
+                              </p>
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="space-y-3">
+                      <Label>Which topics would you like to learn more about?</Label>
+                      <p className="text-xs text-muted-foreground -mt-1">Select all that apply</p>
+                      <TooltipProvider delayDuration={200}>
+                        <div className="flex flex-wrap gap-2" data-testid="section-learning-topics">
+                          {learningTopicOptions.map((topic) => {
+                            const selected = form.watch("learningTopics").includes(topic.value);
+                            return (
+                              <Tooltip key={topic.value}>
+                                <TooltipTrigger asChild>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleTopic(topic.value)}
+                                    className={`px-4 py-2 rounded-full text-sm font-medium border transition-all cursor-pointer ${
+                                      selected
+                                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                                        : "bg-background text-foreground border-border hover:border-primary/50 hover:bg-primary/5"
+                                    }`}
+                                    data-testid={`topic-${topic.value}`}
+                                  >
+                                    {topic.label}
+                                  </button>
+                                </TooltipTrigger>
+                                <TooltipContent side="bottom" className="max-w-xs">
+                                  <p className="text-xs">{topic.tooltip}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            );
+                          })}
+                        </div>
+                      </TooltipProvider>
+
+                      {form.watch("learningTopics").length > 0 && (
+                        <FormField
+                          control={form.control}
+                          name="learningTopicsOther"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs text-muted-foreground">
+                                Any other topics? (optional)
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Real estate investing, Tax strategies..."
+                                  data-testid="input-learning-other"
+                                  {...field}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                    </div>
+
+                    <FormField
+                      control={form.control}
                       name="financialGoals"
                       render={({ field }) => (
                         <FormItem>
@@ -382,7 +501,9 @@ export default function OnboardingPage() {
                         name="salary"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Annual Salary ($)</FormLabel>
+                            <FormLabel>
+                              Annual Salary ($) <span className="text-muted-foreground/60 font-normal text-xs">(approximately)</span>
+                            </FormLabel>
                             <FormControl>
                               <Input
                                 type="number"

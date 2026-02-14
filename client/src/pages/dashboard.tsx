@@ -69,7 +69,16 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              Vigeo
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Welcome back, {user.name}
+            </p>
+          </div>
           <div className="flex items-center gap-3">
+            <Badge variant="secondary">Educational Only</Badge>
             <Button
               variant="ghost"
               size="icon"
@@ -79,16 +88,7 @@ export default function DashboardPage() {
             >
               <UserCircle className="w-6 h-6" />
             </Button>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                Vigeo
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Welcome back, {user.name}
-              </p>
-            </div>
           </div>
-          <Badge variant="secondary">Educational Only</Badge>
         </div>
       </header>
 
