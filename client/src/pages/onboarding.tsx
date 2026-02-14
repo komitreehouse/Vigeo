@@ -116,7 +116,7 @@ export default function OnboardingPage() {
       return res.json();
     },
     onSuccess: (data: { userId: number }) => {
-      navigate(`/dashboard/${data.userId}`);
+      navigate(`/home/${data.userId}`);
     },
     onError: (error: Error) => {
       toast({

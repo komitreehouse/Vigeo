@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, useSearch } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import FinancialSummary from "@/components/financial-summary";
 import CareerRoadmap from "@/components/career-roadmap";
 import ChatInterface from "@/components/chat-interface";
-import { DollarSign, Briefcase, MessageCircle, UserCircle } from "lucide-react";
+import { DollarSign, Briefcase, MessageCircle, UserCircle, Home } from "lucide-react";
 import type { User, FinancialResult, CareerResult } from "@shared/schema";
 
 interface DashboardData {
@@ -20,8 +20,18 @@ interface DashboardData {
 export default function DashboardPage() {
   const params = useParams<{ userId: string }>();
   const [, navigate] = useLocation();
-  const [activeTab, setActiveTab] = useState("financial");
+  const searchString = useSearch();
+  const searchParams = new URLSearchParams(searchString);
+  const tabFromUrl = searchParams.get("tab");
+
+  const [activeTab, setActiveTab] = useState(tabFromUrl || "financial");
   const [chatInitialMessage, setChatInitialMessage] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (tabFromUrl && ["financial", "career", "chat"].includes(tabFromUrl)) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   const { data, isLoading, error } = useQuery<DashboardData>({
     queryKey: ["/api/dashboard", params.userId],
@@ -69,13 +79,24 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              Vigeo
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Welcome back, {user.name}
-            </p>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate(`/home/${params.userId}`)}
+              data-testid="button-home"
+              className="rounded-full"
+            >
+              <Home className="w-5 h-5" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                Vigeo
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Welcome back, {user.name}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <Badge variant="secondary">Educational Only</Badge>

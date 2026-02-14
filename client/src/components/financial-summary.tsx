@@ -28,9 +28,9 @@ import {
   Legend,
 } from "recharts";
 import {
-  Shield, AlertTriangle, TrendingUp, PieChart,
+  Shield, AlertTriangle, PieChart,
   Wallet, Building2, CreditCard, Landmark, BarChart3,
-  Link2, MessageCircle, Info, ChevronDown,
+  Link2, MessageCircle, Info, TrendingUp,
 } from "lucide-react";
 import type { FinancialResult, User } from "@shared/schema";
 import type { FinancialEngineOutput } from "@shared/schema";
@@ -134,95 +134,96 @@ const allocationDetails: Record<string, { description: string; keyPoints: string
 };
 
 type DateRange = "ytd" | "1y" | "5y";
+type Scenario = "balanced" | "debt-first" | "invest-heavy";
 
-function generateExtendedProjection(
+function generateScenarioData(
   projection: FinancialEngineOutput["projectedNetWorth"],
-  dateRange: DateRange
+  scenario: Scenario,
+  dateRange: DateRange,
+  user: User
 ) {
-  if (dateRange === "5y") return projection;
+  const base = projection[0];
+  if (!base) return [];
 
-  if (dateRange === "1y") {
-    const startNW = projection[0];
-    const endY1 = projection[1];
-    if (!startNW || !endY1) return projection;
-    const months = [];
-    for (let m = 0; m <= 12; m++) {
-      const t = m / 12;
-      months.push({
-        year: m,
-        label: `Month ${m}`,
-        netWorth: Math.round(startNW.netWorth + (endY1.netWorth - startNW.netWorth) * t),
-        savings: Math.round(startNW.savings + (endY1.savings - startNW.savings) * t),
-        investments: Math.round(startNW.investments + (endY1.investments - startNW.investments) * t),
-        debt: Math.round(startNW.debt + (endY1.debt - startNW.debt) * t),
-      });
-    }
-    return months;
+  const startSavings = base.savings;
+  const startDebt = base.debt;
+  const startInvestments = base.investments;
+  const startNetWorth = base.netWorth;
+
+  const userIncome = user.income || 5000;
+  const userExpenses = user.expenses || 3000;
+  const disposable = Math.max(userIncome - userExpenses, 0) || 500;
+  const debtRate = user.debtInterestRate > 0 ? user.debtInterestRate / 100 : 0.065;
+
+  let debtPct: number, investPct: number, savePct: number;
+  if (scenario === "debt-first") {
+    debtPct = 0.6; investPct = 0.1; savePct = 0.3;
+  } else if (scenario === "invest-heavy") {
+    debtPct = 0.1; investPct = 0.6; savePct = 0.3;
+  } else {
+    debtPct = 0.3; investPct = 0.35; savePct = 0.35;
   }
 
-  const startNW = projection[0];
-  const midY = projection[Math.min(1, projection.length - 1)];
-  if (!startNW || !midY) return projection;
-  const months = [];
-  const currentMonth = new Date().getMonth();
-  for (let m = 0; m <= currentMonth; m++) {
-    const t = m / 12;
-    months.push({
-      year: m,
-      label: `Month ${m}`,
-      netWorth: Math.round(startNW.netWorth + (midY.netWorth - startNW.netWorth) * t),
-      savings: Math.round(startNW.savings + (midY.savings - startNW.savings) * t),
-      investments: Math.round(startNW.investments + (midY.investments - startNW.investments) * t),
-      debt: Math.round(startNW.debt + (midY.debt - startNW.debt) * t),
+  const totalPoints = dateRange === "5y" ? 6 : dateRange === "1y" ? 13 : Math.min(new Date().getMonth() + 1, 12);
+  const monthsPerPoint = dateRange === "5y" ? 12 : 1;
+
+  const data = [];
+  let cash = startSavings;
+  let investments = startInvestments;
+  let debt = startDebt;
+
+  for (let i = 0; i < totalPoints; i++) {
+    const period = i * monthsPerPoint;
+    const label = dateRange === "5y" ? `Year ${i}` : `Month ${period}`;
+
+    data.push({
+      period: i,
+      label,
+      cash: Math.round(cash),
+      investments: Math.round(investments),
+      debt: Math.round(debt),
+      netWorth: Math.round(cash + investments - debt),
     });
-  }
-  return months;
-}
 
-const accountBalances = [
-  { month: 0, retirement: 20650, brokerage: 3850, checking: 4200, savings: 15000, creditCard: -2100 },
-  { month: 1, retirement: 20900, brokerage: 3920, checking: 4100, savings: 15200, creditCard: -1900 },
-  { month: 2, retirement: 21200, brokerage: 3780, checking: 4350, savings: 15500, creditCard: -1700 },
-  { month: 3, retirement: 21500, brokerage: 4050, checking: 4250, savings: 15800, creditCard: -1500 },
-  { month: 4, retirement: 21850, brokerage: 4200, checking: 4400, savings: 16100, creditCard: -1300 },
-  { month: 5, retirement: 22100, brokerage: 3950, checking: 4300, savings: 16400, creditCard: -1100 },
-  { month: 6, retirement: 22450, brokerage: 4300, checking: 4500, savings: 16700, creditCard: -900 },
-  { month: 7, retirement: 22750, brokerage: 4450, checking: 4400, savings: 17000, creditCard: -700 },
-  { month: 8, retirement: 23100, brokerage: 4600, checking: 4600, savings: 17300, creditCard: -500 },
-  { month: 9, retirement: 23400, brokerage: 4350, checking: 4500, savings: 17600, creditCard: -300 },
-  { month: 10, retirement: 23750, brokerage: 4700, checking: 4700, savings: 17900, creditCard: -100 },
-  { month: 11, retirement: 24100, brokerage: 4850, checking: 4600, savings: 18200, creditCard: 0 },
-];
+    for (let m = 0; m < monthsPerPoint; m++) {
+      const toDebt = debt > 0 ? disposable * debtPct : 0;
+      const toInvest = disposable * investPct + (debt <= 0 ? disposable * debtPct * 0.5 : 0);
+      const toSave = disposable * savePct + (debt <= 0 ? disposable * debtPct * 0.5 : 0);
+
+      cash += toSave;
+      cash *= 1 + 0.04 / 12;
+      investments += toInvest;
+      investments *= 1 + 0.07 / 12;
+
+      if (debt > 0) {
+        debt += debt * (debtRate / 12);
+        debt = Math.max(0, debt - toDebt);
+      }
+    }
+  }
+
+  return data;
+}
 
 const chartLineOptions = [
   { key: "netWorth", label: "Net Worth", color: "hsl(var(--chart-1))" },
-  { key: "savings", label: "Savings", color: "hsl(var(--chart-5))" },
+  { key: "cash", label: "Cash / Savings", color: "hsl(var(--chart-5))" },
   { key: "investments", label: "Investments", color: "hsl(var(--chart-2))" },
   { key: "debt", label: "Remaining Debt", color: "hsl(var(--chart-4))" },
-  { key: "retirement", label: "Retirement Accounts", color: "hsl(var(--chart-3))" },
-  { key: "brokerage", label: "Brokerage", color: "#b07856" },
 ];
 
 export default function FinancialSummary({ data, user, onAskCoach }: Props) {
   const projection = data.projectedNetWorth as FinancialEngineOutput["projectedNetWorth"];
   const allocation = data.modelAllocation as FinancialEngineOutput["modelAllocation"];
   const [dateRange, setDateRange] = useState<DateRange>("5y");
-  const [visibleLines, setVisibleLines] = useState<Set<string>>(new Set(["netWorth", "savings", "investments", "debt"]));
+  const [scenario, setScenario] = useState<Scenario>("balanced");
+  const [visibleLines, setVisibleLines] = useState<Set<string>>(new Set(["netWorth", "cash", "investments", "debt"]));
   const [selectedAllocation, setSelectedAllocation] = useState<string | null>(null);
 
   const isEmergencyOk = data.emergencyFundStatus.toLowerCase().includes("funded");
   const isDebtHigh = data.debtPriority.toLowerCase().includes("high");
-  const finalNetWorth = projection[projection.length - 1]?.netWorth ?? 0;
 
-  const chartData = dateRange === "5y"
-    ? projection.map((p) => {
-        const accountMonth = accountBalances[Math.min(p.year * 2, accountBalances.length - 1)];
-        return { ...p, retirement: accountMonth?.retirement ?? 0, brokerage: accountMonth?.brokerage ?? 0 };
-      })
-    : generateExtendedProjection(projection, dateRange).map((p, i) => {
-        const accountMonth = accountBalances[Math.min(i, accountBalances.length - 1)];
-        return { ...p, retirement: accountMonth?.retirement ?? 0, brokerage: accountMonth?.brokerage ?? 0 };
-      });
+  const chartData = generateScenarioData(projection, scenario, dateRange, user);
 
   const toggleLine = (key: string) => {
     setVisibleLines((prev) => {
@@ -289,13 +290,24 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
           <CardContent className="pt-5 pb-4">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-lg bg-primary/10">
-                <TrendingUp className="w-5 h-5 text-primary" />
+                <PieChart className="w-5 h-5 text-primary" />
               </div>
-              <div className="min-w-0">
-                <p className="text-sm text-muted-foreground">5-Year Projected Net Worth</p>
-                <p className="text-lg font-semibold mt-0.5" data-testid="text-projected-net-worth">
-                  ${finalNetWorth.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                </p>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-muted-foreground">Savings + Investment Allocation</p>
+                <div className="mt-1.5 space-y-1" data-testid="text-allocation-recommendation">
+                  {allocation.slice(0, 3).map((item, i) => (
+                    <div key={item.category} className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: allocationColors[i] }} />
+                        <span className="text-xs truncate">{item.category}</span>
+                      </div>
+                      <span className="text-xs font-semibold flex-shrink-0">{item.percentage}%</span>
+                    </div>
+                  ))}
+                  {allocation.length > 3 && (
+                    <p className="text-xs text-muted-foreground">+{allocation.length - 3} more below</p>
+                  )}
+                </div>
               </div>
             </div>
           </CardContent>
@@ -356,9 +368,29 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <CardTitle className="text-base flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
-              Net Worth Projection
+              Simulation Chart
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex rounded-lg border border-border overflow-hidden" data-testid="scenario-toggle">
+                {([
+                  { key: "debt-first" as Scenario, label: "Debt-First" },
+                  { key: "balanced" as Scenario, label: "Balanced" },
+                  { key: "invest-heavy" as Scenario, label: "Invest-Heavy" },
+                ] as const).map((s) => (
+                  <button
+                    key={s.key}
+                    onClick={() => setScenario(s.key)}
+                    className={`px-3 py-1 text-xs font-medium transition-colors ${
+                      scenario === s.key
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                    data-testid={`scenario-${s.key}`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
               <Select value={dateRange} onValueChange={(v) => setDateRange(v as DateRange)}>
                 <SelectTrigger className="w-[130px] h-8 text-xs" data-testid="select-date-range">
                   <SelectValue />
@@ -397,15 +429,14 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
                     <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3} />
                     <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
                   </linearGradient>
-                  <linearGradient id="colorSavings" x1="0" y1="0" x2="0" y2="1">
+                  <linearGradient id="colorCash" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="hsl(var(--chart-5))" stopOpacity={0.3} />
                     <stop offset="95%" stopColor="hsl(var(--chart-5))" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                 <XAxis
-                  dataKey={dateRange === "5y" ? "year" : "label"}
-                  tickFormatter={(v) => dateRange === "5y" ? `Year ${v}` : v}
+                  dataKey="label"
                   className="text-xs"
                   tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
                 />
@@ -427,8 +458,8 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
                 {visibleLines.has("netWorth") && (
                   <Area type="monotone" dataKey="netWorth" name="Net Worth" stroke="hsl(var(--chart-1))" fillOpacity={1} fill="url(#colorNetWorth)" strokeWidth={2} />
                 )}
-                {visibleLines.has("savings") && (
-                  <Area type="monotone" dataKey="savings" name="Savings" stroke="hsl(var(--chart-5))" fillOpacity={1} fill="url(#colorSavings)" strokeWidth={2} />
+                {visibleLines.has("cash") && (
+                  <Area type="monotone" dataKey="cash" name="Cash / Savings" stroke="hsl(var(--chart-5))" fillOpacity={1} fill="url(#colorCash)" strokeWidth={2} />
                 )}
                 {visibleLines.has("investments") && (
                   <Line type="monotone" dataKey="investments" name="Investments" stroke="hsl(var(--chart-2))" strokeWidth={2} dot={false} />
@@ -436,15 +467,13 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
                 {visibleLines.has("debt") && (
                   <Line type="monotone" dataKey="debt" name="Remaining Debt" stroke="hsl(var(--chart-4))" strokeWidth={2} strokeDasharray="5 5" dot={false} />
                 )}
-                {visibleLines.has("retirement") && (
-                  <Line type="monotone" dataKey="retirement" name="Retirement" stroke="hsl(var(--chart-3))" strokeWidth={2} dot={false} />
-                )}
-                {visibleLines.has("brokerage") && (
-                  <Line type="monotone" dataKey="brokerage" name="Brokerage" stroke="#b07856" strokeWidth={2} dot={false} />
-                )}
               </AreaChart>
             </ResponsiveContainer>
           </div>
+
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            Simulated scenarios based on a balanced growth model. Actual results will vary.
+          </p>
         </CardContent>
       </Card>
 
@@ -498,7 +527,6 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
               <p className="text-sm text-foreground leading-relaxed">
                 {allocationDetails[selectedAllocation].description}
               </p>
-
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Key Points</p>
                 <ul className="space-y-1.5">
@@ -510,20 +538,15 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
                   ))}
                 </ul>
               </div>
-
               <div className="p-3 rounded-lg bg-primary/5 border border-primary/10">
                 <p className="text-xs font-medium text-primary mb-1">About Your Risk Tolerance ({user.riskTolerance}/10)</p>
                 <p className="text-xs text-muted-foreground">
                   {allocationDetails[selectedAllocation].riskNote}
                 </p>
               </div>
-
               {onAskCoach && (
                 <Button
-                  onClick={() => {
-                    onAskCoach(selectedAllocation!);
-                    setSelectedAllocation(null);
-                  }}
+                  onClick={() => { onAskCoach(selectedAllocation!); setSelectedAllocation(null); }}
                   className="w-full gap-2"
                   data-testid="button-ask-coach"
                 >
@@ -535,14 +558,11 @@ export default function FinancialSummary({ data, user, onAskCoach }: Props) {
           ) : (
             <div className="space-y-4">
               <p className="text-sm text-foreground leading-relaxed">
-                This allocation category helps you build a balanced financial portfolio. Click "Ask Capital Coach" below to learn more about how this fits your personal financial situation.
+                This allocation category helps you build a balanced financial portfolio. Click "Ask Capital Coach" below to learn more.
               </p>
               {onAskCoach && selectedAllocation && (
                 <Button
-                  onClick={() => {
-                    onAskCoach(selectedAllocation);
-                    setSelectedAllocation(null);
-                  }}
+                  onClick={() => { onAskCoach(selectedAllocation); setSelectedAllocation(null); }}
                   className="w-full gap-2"
                   data-testid="button-ask-coach"
                 >

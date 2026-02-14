@@ -217,7 +217,7 @@ export default function ProfilePage() {
             Could not load your profile
           </h2>
           <p className="text-muted-foreground">Please try again later.</p>
-          <Button onClick={() => navigate(`/dashboard/${params.userId}`)} data-testid="button-back-error">
+          <Button onClick={() => navigate(`/home/${params.userId}`)} data-testid="button-back-error">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Dashboard
           </Button>
@@ -236,7 +236,7 @@ export default function ProfilePage() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => navigate(`/dashboard/${params.userId}`)}
+              onClick={() => navigate(`/home/${params.userId}`)}
               data-testid="button-back"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -524,7 +524,7 @@ export default function ProfilePage() {
                     key={plan.id}
                     className="flex items-center justify-between gap-3 p-3 rounded-md border hover-elevate cursor-pointer"
                     data-testid={`card-plan-${plan.id}`}
-                    onClick={() => navigate(`/dashboard/${params.userId}`)}
+                    onClick={() => navigate(`/home/${params.userId}`)}
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-foreground truncate" data-testid={`text-plan-label-${plan.id}`}>
